@@ -129,6 +129,8 @@ temp/
 
 MD Codes/
 
+docs/
+scripts/
 # ─── Node / Next.js (frontend-web) ────────────────────────
 node_modules/
 .next/
