@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getPaper, indexPaper } from "@/lib/api";
+import { Markdown } from "@/components/shared/markdown";
 
 export default function PaperDetailPage() {
   const params = useParams();
@@ -139,7 +140,7 @@ export default function PaperDetailPage() {
                   <Badge variant="secondary">{s.mode}</Badge>
                   <span className="text-sm text-muted-foreground">{s.max_words} words</span>
                 </div>
-                <p className="leading-relaxed">{s.summary}</p>
+                <Markdown content={s.summary} className="leading-relaxed" />
               </div>
             ))
           ) : (
@@ -171,7 +172,7 @@ export default function PaperDetailPage() {
             <span className="text-sm font-medium text-emerald-400">Abstract summary</span>
             <FaithfulnessBadge />
           </div>
-          <p className="leading-relaxed">{paper.summary}</p>
+          <Markdown content={paper.summary} className="leading-relaxed" />
         </div>
       )}
     </div>

@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { summarizeText } from "@/lib/api";
 import type { SummarizeResponse } from "@/lib/types";
 import { sliderFirst } from "@/lib/utils";
+import { Markdown } from "@/components/shared/markdown";
 
 export default function SummarizeTextPage() {
   const [text, setText] = useState("");
@@ -104,7 +105,7 @@ export default function SummarizeTextPage() {
               {result.summary_length} / {result.original_length} words
             </span>
           </div>
-          <p className="leading-relaxed">{result.summary}</p>
+          <Markdown content={result.summary} className="leading-relaxed" />
         </div>
       )}
     </div>

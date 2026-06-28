@@ -34,6 +34,7 @@ import type {
 } from "@/lib/types";
 import { sliderFirst } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth-store";
+import { Markdown } from "@/components/shared/markdown";
 
 interface QAItem {
   q: string;
@@ -217,7 +218,7 @@ export default function SummarizePaperPage() {
               </span>
             )}
           </div>
-          <p className="leading-relaxed whitespace-pre-wrap">{summary.summary}</p>
+          <Markdown content={summary.summary} className="leading-relaxed" />
         </div>
       )}
 
@@ -248,7 +249,7 @@ export default function SummarizePaperPage() {
                 <div key={i} className="space-y-2">
                   <p className="text-sm font-medium text-primary">Q: {item.q}</p>
                   <div className="rounded-lg border-l-4 border-primary/50 bg-muted/20 px-4 py-3 text-sm leading-relaxed">
-                    {item.a.answer}
+                    <Markdown content={item.a.answer} />
                   </div>
                 </div>
               ))}

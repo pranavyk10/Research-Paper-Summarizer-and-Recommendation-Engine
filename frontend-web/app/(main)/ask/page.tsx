@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { askRAG } from "@/lib/api";
 import type { RAGResponse } from "@/lib/types";
 import { sliderFirst } from "@/lib/utils";
+import { Markdown } from "@/components/shared/markdown";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -116,7 +117,7 @@ export default function AskPage() {
                       </div>
                     ) : (
                       <>
-                        <p className="leading-relaxed">{msg.content}</p>
+                        <Markdown content={msg.content} className="leading-relaxed" />
                         {msg.response?.sources?.length ? (
                           <div className="space-y-2">
                             <p className="text-xs font-medium text-muted-foreground">Sources</p>
