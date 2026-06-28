@@ -131,6 +131,7 @@ MD Codes/
 
 docs/
 scripts/
+.logbook_preview/
 # ─── Node / Next.js (frontend-web) ────────────────────────
 node_modules/
 .next/
