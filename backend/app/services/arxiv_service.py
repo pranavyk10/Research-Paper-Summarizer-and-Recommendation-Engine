@@ -1,0 +1,191 @@
+# backend/app/services/arxiv_service.py
+
+import asyncio
+import re
+from typing import List, Optional
+
+from loguru import logger
+
+from app.config import settings
+from app.models.schemas import PaperCreate
+
+
+def _strip_version(arxiv_id: str) -> str:
+    return re.sub(r"v\d+$", "", arxiv_id.strip())
+
+
+def _format_date(date_str: Optional[str], default: str) -> str:
+    if not date_str:
+        return default
+    return date_str.replace("-", "")[:8]
+
+
+def _build_arxiv_query(
+    query: str,
+    category: Optional[str] = None,
+    author: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+) -> str:
+    parts = [f"all:{query}"]
+    if category:
+        parts.append(f"cat:{category}")
+    if author:
+        parts.append(f"au:{author}")
+    if date_from or date_to:
+        from_fmt = _format_date(date_from, "19910101")
+        to_fmt = _format_date(date_to, "20991231")
+        parts.append(f"submittedDate:[{from_fmt} TO {to_fmt}]")
+    return " AND ".join(parts)
+
+
+def _build_cache_key(
+    query: str,
+    category: Optional[str],
+    max_results: int,
+    author: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    sort_by: str = "submitted_date",
+) -> str:
+    return (
+        f"{query.lower().strip()}"
+        f"|{category.lower() if category else ''}"
+        f"|{author.lower() if author else ''}"
+        f"|{date_from or ''}|{date_to or ''}"
+        f"|{sort_by}|{max_results}"
+    )
+
+
+def _dicts_to_paper_creates(raw_papers: List[dict]) -> List[PaperCreate]:
+    result = []
+    for p in raw_papers:
+        try:
+            if hasattr(PaperCreate, "model_validate"):
+                result.append(PaperCreate.model_validate(p))
+            else:
+                result.append(PaperCreate(**p))
+        except Exception as e:
+            logger.warning(f"Failed to deserialize cached paper: {e}")
+    return result
+
+
+class ArxivService:
+
+    def __init__(self):
+        self.max_results = settings.arxiv_max_results
+
+    def _search_sync(
+        self,
+        query: str,
+        max_results: int,
+        category: Optional[str] = None,
+        author: Optional[str] = None,
+        date_from: Optional[str] = None,
+        date_to: Optional[str] = None,
+        sort_by: str = "submitted_date",
+    ) -> List[PaperCreate]:
+        import arxiv
+
+        search_query = _build_arxiv_query(query, category, author, date_from, date_to)
+        logger.info(f"[arXiv LIVE] '{search_query}' (max={max_results})")
+
+        criterion = (
+            arxiv.SortCriterion.Relevance
+            if sort_by == "relevance"
+            else arxiv.SortCriterion.SubmittedDate
+        )
+
+        client = arxiv.Client()
+        search = arxiv.Search(
+            query=search_query,
+            max_results=max_results,
+            sort_by=criterion,
+            sort_order=arxiv.SortOrder.Descending,
+        )
+
+        papers = []
+        for result in client.results(search):
+            raw_id = result.entry_id.split("/")[-1]
+            papers.append(PaperCreate(
+                arxiv_id=_strip_version(raw_id),
+                title=result.title.strip(),
+                authors=[a.name for a in result.authors],
+                abstract=result.summary.replace("\n", " ").strip(),
+                published=result.published.isoformat(),
+                categories=result.categories,
+                pdf_url=result.pdf_url or "",
+            ))
+
+        logger.info(f"[arXiv LIVE] Fetched {len(papers)} papers")
+        return papers
+
+    def _get_by_id_sync(self, arxiv_id: str) -> Optional[PaperCreate]:
+        import arxiv
+
+        client = arxiv.Client()
+        search = arxiv.Search(id_list=[arxiv_id])
+        try:
+            result = next(client.results(search))
+            return PaperCreate(
+                arxiv_id=_strip_version(arxiv_id),
+                title=result.title.strip(),
+                authors=[a.name for a in result.authors],
+                abstract=result.summary.replace("\n", " ").strip(),
+                published=result.published.isoformat(),
+                categories=result.categories,
+                pdf_url=result.pdf_url or "",
+            )
+        except StopIteration:
+            logger.warning(f"Paper not found on arXiv: {arxiv_id}")
+            return None
+
+    async def search_papers(
+        self,
+        query: str,
+        max_results: Optional[int] = None,
+        category: Optional[str] = None,
+        author: Optional[str] = None,
+        date_from: Optional[str] = None,
+        date_to: Optional[str] = None,
+        sort_by: str = "submitted_date",
+        use_cache: bool = True,
+    ) -> List[PaperCreate]:
+        from app.services.cache_service import cache_service
+
+        max_results = max_results or self.max_results
+        cache_key = _build_cache_key(
+            query, category, max_results, author, date_from, date_to, sort_by
+        )
+
+        if use_cache:
+            cached = await cache_service.get(cache_key)
+            if cached is not None:
+                return _dicts_to_paper_creates(cached)
+        else:
+            logger.info(f"Cache bypassed (use_cache=False): '{cache_key}'")
+
+        loop = asyncio.get_event_loop()
+        papers = await loop.run_in_executor(
+            None,
+            lambda: self._search_sync(
+                query, max_results, category, author, date_from, date_to, sort_by
+            ),
+        )
+
+        if papers:
+            await cache_service.set(cache_key, papers)
+        else:
+            logger.warning(f"arXiv returned 0 results for '{query}' — skipping cache write")
+
+        return papers
+
+    async def get_paper_by_id(self, arxiv_id: str) -> Optional[PaperCreate]:
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(
+            None,
+            lambda: self._get_by_id_sync(arxiv_id),
+        )
+
+
+arxiv_service = ArxivService()

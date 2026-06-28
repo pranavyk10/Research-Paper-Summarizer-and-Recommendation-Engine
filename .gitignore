@@ -1,0 +1,137 @@
+# ─── Python ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+*.pyc
+
+# ─── Virtual Environments ─────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+.env.bak
+
+# ─── Environment Variables (NEVER commit secrets) ─────────
+.env
+.env.*
+!.env.example
+
+# ─── ML Models & Large Files ──────────────────────────────
+# HuggingFace cached models (can be 100MB–2GB each)
+backend/data/models_cache/
+data/
+folder_st
+.cache/
+~/.cache/huggingface/
+*.bin
+*.safetensors
+*.ot
+*.onnx
+*.pt
+*.pth
+*.h5
+*.pkl
+*.pickle
+
+# ─── FAISS Index Files ────────────────────────────────────
+backend/data/faiss_index/
+scripts/data/faiss_index/
+**/faiss_index/
+*.index
+*.index.ids
+*.index.vectors.npy
+*.index.tfidf.pkl
+
+# ─── Database ─────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+mongodb_data/
+
+# ─── Logs ─────────────────────────────────────────────────
+logs/
+*.log
+*.log.*
+
+# ─── OS Files ─────────────────────────────────────────────
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+
+# ─── IDEs & Editors ───────────────────────────────────────
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm / IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# ─── Build & Distribution ─────────────────────────────────
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+wheels/
+MANIFEST
+
+# ─── Testing & Coverage ───────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+coverage.xml
+*.cover
+nosetests.xml
+test-results/
+
+# ─── Docker ───────────────────────────────────────────────
+# Don't ignore docker files themselves, just runtime volumes
+docker-volumes/
+mongodb_data/
+
+# ─── Streamlit ────────────────────────────────────────────
+.streamlit/secrets.toml
+
+# ─── Temporary Files ──────────────────────────────────────
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*.txt
+!requirements.txt
+!run app.txt
+*.swo
+*.orig
+
+
+MD Codes/
+
+# ─── Node / Next.js (frontend-web) ────────────────────────
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo

@@ -1,0 +1,42 @@
+# Python 3.11, MongoDB running locally
+# Start MongoDB first
+mongod --dbpath ./data
+
+# 1. Clone / create folder structure
+cd research-paper-ai
+
+# 2. Create virtual environment
+python -m venv venv
+source venv/bin/activate # Mac/Linux
+venv\Scripts\activate # Windows
+
+# 3. Copy env file
+cp backend/.env.example backend/.env
+
+# 4. Install backend dependencies
+cd backend
+pip install -r requirements.txt
+
+
+# 5. Install frontend dependencies
+cd ../frontend-web
+npm install
+cd ..
+
+# 6. Run scripts IN ORDER
+cd backend
+python ../scripts/setup_database.py # Step 1: Init DB + indexes
+python ../scripts/download_models.py # Step 2: Pre-download models (~2.7GB)
+python ../scripts/populate_data.py # Step 3: Seed papers into DB
+python ../scripts/build_index.py # Step 4: Build FAISS index
+
+# 7. Start backend
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+# 8. Start frontend (new terminal)
+cd frontend-web
+npm run dev
+# Opens at http://localhost:3000
+
+# Legacy Streamlit UI (optional, deprecated):
+# cd frontend && streamlit run streamlit_app.py
