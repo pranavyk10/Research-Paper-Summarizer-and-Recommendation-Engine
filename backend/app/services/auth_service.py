@@ -62,6 +62,33 @@ class AuthService:
             },
         }
 
+    async def change_password(
+        self,
+        user_id: str,
+        current_password: str,
+        new_password: str,
+    ) -> dict:
+        if current_password == new_password:
+            raise HTTPException(
+                status_code=400,
+                detail="New password must be different from current password",
+            )
+
+        db = get_database()
+        user = await db.users.find_one({"_id": ObjectId(user_id)})
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        if not verify_password(current_password, user["hashed_password"]):
+            raise HTTPException(status_code=401, detail="Invalid current password")
+
+        await db.users.update_one(
+            {"_id": ObjectId(user_id)},
+            {"$set": {"hashed_password": hash_password(new_password)}},
+        )
+        logger.info(f"Password changed for user: {user['email']}")
+        return {"success": True}
+
     async def increment_summary_count(self, user_id: str):
         db = get_database()
         await db.users.update_one(

@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { FaithfulnessBadge } from "@/components/papers/faithfulness-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -207,10 +206,6 @@ export default function SummarizePaperPage() {
             <Badge variant="secondary">{summary.mode}</Badge>
             {summary.cached && <Badge variant="outline">Cached</Badge>}
             <Badge variant="outline">{summary.source}</Badge>
-            <FaithfulnessBadge
-              score={summary.faithfulness_score}
-              label={summary.faithfulness_label}
-            />
             {compression !== null && (
               <span className="text-sm text-muted-foreground">
                 {summary.summary_length} words · {compression}% compression ·{" "}
@@ -272,10 +267,6 @@ export default function SummarizePaperPage() {
                   <span className="text-xs text-muted-foreground">
                     {item.max_words} words · {new Date(item.created_at).toLocaleDateString()}
                   </span>
-                  <FaithfulnessBadge
-                    score={item.faithfulness_score}
-                    label={item.faithfulness_label}
-                  />
                 </div>
                 <p className="line-clamp-3 text-sm">{item.summary}</p>
               </div>

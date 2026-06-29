@@ -193,6 +193,12 @@ export const register = async (email: string, password: string) => {
 
 export const getMe = () => get<UserProfile>("/auth/me");
 
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  post<{ success: boolean }>("/auth/change-password", {
+    current_password: currentPassword,
+    new_password: newPassword,
+  });
+
 export const logout = () => {
   clearToken();
 };

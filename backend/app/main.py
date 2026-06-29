@@ -60,21 +60,32 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"❌ [2/5] Embedding model failed: {e}")
 
-    # Step 3: Groq API connectivity check
+    # Step 3: LLM provider connectivity check
     try:
-        logger.info("⏳ [3/5] Checking Groq API connectivity...")
+        logger.info("⏳ [3/5] Checking LLM providers (Groq → Gemini → OpenRouter)...")
         from app.services.llm_service import llm_service
-        if await llm_service.ping():
-            logger.info(
-                f"✅ [3/5] Groq API connected | "
-                f"summarization={settings.groq_summarization_model} | "
-                f"rag={settings.groq_rag_model}"
-            )
+        ping_results = await llm_service.ping_all()
+        for name, ok in ping_results.items():
+            if ok:
+                logger.info(f"  ✅ {name}: connected")
+            elif llm_service.get_provider_status()[name]["configured"]:
+                logger.warning(f"  ❌ {name}: configured but ping failed")
+            else:
+                logger.info(f"  — {name}: not configured")
+        if any(ping_results.values()):
+            order = llm_service.get_provider_order()
+            healthy = sum(1 for ok in ping_results.values() if ok)
+            logger.info(f"✅ [3/5] LLM ready | fallback order: {' → '.join(order)}")
+            if healthy < 2:
+                logger.warning(
+                    f"⚠️ [3/5] Only {healthy} LLM provider(s) healthy — "
+                    f"fallback chain is limited"
+                )
         else:
-            logger.warning("❌ [3/5] Groq API key not configured")
+            logger.warning("❌ [3/5] No LLM providers available")
     except Exception as e:
-        logger.error(f"❌ [3/5] Groq API check failed: {e}")
-        logger.warning("   Summarization and RAG will be unavailable until Groq is reachable")
+        logger.error(f"❌ [3/5] LLM provider check failed: {e}")
+        logger.warning("   Summarization and RAG will use extractive fallback only")
 
     # Step 4: FAISS index
     try:
@@ -121,9 +132,9 @@ app = FastAPI(
     description=(
         "AI-powered research paper assistant:\n"
         "- 🔍 arXiv paper search & storage\n"
-        "- 📝 RAG summarization (Groq — llama-3.3-70b)\n"
+        "- 📝 RAG summarization (multi-provider: Groq → Gemini → OpenRouter)\n"
         "- 🎯 Semantic recommendations (FAISS + RRF + MMR)\n"
-        "- 🤖 Chunk-grounded RAG Q&A (Groq — llama-3.1-8b-instant)\n"
+        "- 🤖 Chunk-grounded RAG Q&A (multi-provider fallback + extractive fallback)\n"
         "- 👤 Auth, collections, and Markdown export"
     ),
     version="5.0.0",
@@ -173,9 +184,15 @@ async def system_status():
     from app.services.recommendation_service import recommendation_service
     from app.database import get_database
 
+    from app.services.llm_service import llm_service
+
     # Model states
-    embedding_loaded     = embedding_service.model is not None
-    groq_configured      = bool(settings.groq_api_key)
+    embedding_loaded = embedding_service.model is not None
+    llm_configured = llm_service.configured
+    llm_ping = await llm_service.ping_all()
+    llm_providers = llm_service.get_provider_status()
+    for name in llm_providers:
+        llm_providers[name]["healthy"] = llm_ping.get(name, False)
 
     # Paper counts
     try:
@@ -203,7 +220,7 @@ async def system_status():
     except Exception:
         pass
 
-    ready = embedding_loaded and groq_configured and index_healthy
+    ready = embedding_loaded and llm_configured and index_healthy
     auth_configured = bool(settings.jwt_secret and settings.jwt_secret != "change-me-in-production-use-env-var")
 
     return {
@@ -218,16 +235,16 @@ async def system_status():
                 "type":   "local",
             },
             "summarization": {
-                "loaded": groq_configured,
-                "model":  settings.groq_summarization_model,
-                "device": "groq_api",
-                "type":   "api",
+                "loaded": llm_configured,
+                "provider_order": llm_service.get_provider_order(),
+                "providers": llm_providers,
+                "type": "api",
             },
             "rag": {
-                "loaded": groq_configured,
-                "model":  settings.groq_rag_model,
-                "device": "groq_api",
-                "type":   "api",
+                "loaded": llm_configured,
+                "provider_order": llm_service.get_provider_order(),
+                "providers": llm_providers,
+                "type": "api",
             },
         },
         "index": {

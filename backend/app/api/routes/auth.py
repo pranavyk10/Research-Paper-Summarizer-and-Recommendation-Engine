@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.models.schemas import UserCreate, UserLogin, TokenResponse, UserProfile
+from app.models.schemas import UserCreate, UserLogin, TokenResponse, UserProfile, ChangePasswordRequest
 from app.services.auth_service import auth_service
 from app.utils.deps import get_current_user
 
@@ -30,4 +30,14 @@ async def get_me(user: dict = Depends(get_current_user)):
         created_at=user.get("created_at"),
         summary_count=user.get("summary_count", 0),
         papers_saved_count=user.get("papers_saved_count", 0),
+    )
+
+
+@router.post("/change-password")
+async def change_password(
+    request: ChangePasswordRequest,
+    user: dict = Depends(get_current_user),
+):
+    return await auth_service.change_password(
+        user["id"], request.current_password, request.new_password
     )

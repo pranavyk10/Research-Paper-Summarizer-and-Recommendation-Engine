@@ -19,12 +19,29 @@ class Settings(BaseSettings):
     embedding_dimension:  int = 768
     embedding_batch_size: int = 32
 
-    # Groq API (replaces local BART + flan-t5)
+    # Groq API (primary LLM provider)
     groq_api_key:               str   = ""
     groq_summarization_model:   str   = "llama-3.3-70b-versatile"
     groq_rag_model:             str   = "llama-3.1-8b-instant"
     groq_max_tokens:            int   = 1024
     groq_temperature:           float = 0.3
+
+    # Gemini API (secondary LLM provider)
+    gemini_api_key:               str = ""
+    gemini_summarization_model:   str = "gemini-2.0-flash"
+    gemini_rag_model:             str = "gemini-2.0-flash"
+
+    # OpenRouter API (tertiary LLM provider)
+    openrouter_api_key:               str = ""
+    openrouter_summarization_model:   str = "meta-llama/llama-3.3-70b-instruct:free"
+    openrouter_rag_model:             str = "meta-llama/llama-3.2-3b-instruct:free"
+
+    # Multi-provider fallback
+    llm_provider_order: str = "groq,gemini,openrouter"
+    llm_max_context_chars: int = 6000
+    llm_context_shrink_ratios: str = "1.0,0.65,0.4,0.25,0.15"
+    llm_min_context_chars: int = 1500
+    llm_rate_limit_cooldown_sec: int = 60
 
     # Summarization output length
     max_summary_words:  int = 800
@@ -38,7 +55,7 @@ class Settings(BaseSettings):
     # RAG
     rag_top_k:          int = 5
     rag_top_k_chunks:   int = 5
-    groq_max_context_chars: int = 28000
+    groq_max_context_chars: int = 6000  # legacy alias; prefer llm_max_context_chars
     chunk_index_batch_size: int = 32
     rag_max_new_tokens: int = 512
     pdf_upload_dir: str = "./data/pdf_uploads"

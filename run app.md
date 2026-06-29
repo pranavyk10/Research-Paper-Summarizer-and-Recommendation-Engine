@@ -4,7 +4,9 @@
 - **Python**: v3.11 recommended.
 - **Node.js**: v18+ recommended (for the Next.js frontend web app).
 - **MongoDB**: Installed locally or running via Docker.
-- **Groq API Key**: Needed for RAG & summarization features (configured in backend/.env).
+- **Groq API Key**: Primary LLM for RAG & summarization (configured in backend/.env).
+- **Gemini API Key** (optional): Secondary LLM fallback — large context, free tier.
+- **OpenRouter API Key** (optional): Tertiary LLM fallback — free models when others rate-limit.
 
 ---
 
@@ -52,9 +54,12 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 
 # Create / configure backend env file
-# Ensure backend/.env exists and has your GROQ_API_KEY set:
+# Ensure backend/.env exists with at least one LLM provider key:
 # Example backend/.env:
 #   GROQ_API_KEY=your-groq-api-key
+#   GEMINI_API_KEY=your-gemini-api-key
+#   OPENROUTER_API_KEY=your-openrouter-api-key
+#   LLM_PROVIDER_ORDER=groq,gemini,openrouter
 #   MONGODB_URL=mongodb://localhost:27017
 #   EMBEDDING_DEVICE=cpu
 ```

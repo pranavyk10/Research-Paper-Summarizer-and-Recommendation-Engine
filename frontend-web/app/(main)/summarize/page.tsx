@@ -4,7 +4,6 @@ import { useMutation } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { FaithfulnessBadge } from "@/components/papers/faithfulness-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -97,10 +96,6 @@ export default function SummarizeTextPage() {
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <FileText className="h-5 w-5 text-primary" />
             <span className="font-medium">Summary</span>
-            <FaithfulnessBadge
-              score={result.faithfulness_score}
-              label={result.faithfulness_label}
-            />
             <span className="text-sm text-muted-foreground">
               {result.summary_length} / {result.original_length} words
             </span>

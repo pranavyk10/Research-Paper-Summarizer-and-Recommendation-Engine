@@ -12,7 +12,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
 import { CategoryBadge } from "@/components/papers/category-badge";
-import { FaithfulnessBadge } from "@/components/papers/faithfulness-badge";
 import { PaperGrid } from "@/components/papers/paper-grid";
 import { SaveToCollectionButton } from "@/components/collections/save-to-collection-button";
 import { PaperGridSkeleton } from "@/components/papers/paper-skeleton";
@@ -170,7 +169,6 @@ export default function PaperDetailPage() {
         <div className="rounded-xl border-l-4 border-emerald-500/50 bg-card/40 p-6">
           <div className="mb-2 flex items-center gap-2">
             <span className="text-sm font-medium text-emerald-400">Abstract summary</span>
-            <FaithfulnessBadge />
           </div>
           <Markdown content={paper.summary} className="leading-relaxed" />
         </div>

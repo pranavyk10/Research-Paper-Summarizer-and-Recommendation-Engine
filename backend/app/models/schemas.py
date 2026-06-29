@@ -96,6 +96,9 @@ class SummarizeResponse(BaseModel):
     faithfulness_label: Optional[str] = None
     source: Optional[str] = None
     model: Optional[str] = None
+    degraded: bool = False
+    fallback_reason: Optional[str] = None
+    llm_attempts: List[dict] = Field(default_factory=list)
 
 
 class SummarizeFullRequest(BaseModel):
@@ -122,6 +125,10 @@ class SummarizeFullResponse(BaseModel):
     faithfulness_label: Optional[str] = None
     chunks_used: int = 0
     model: Optional[str] = None
+    provider: Optional[str] = None
+    degraded: bool = False
+    fallback_reason: Optional[str] = None
+    llm_attempts: List[dict] = Field(default_factory=list)
 
 
 class UserSummaryHistoryItem(BaseModel):
@@ -169,7 +176,11 @@ class RAGFollowUpResponse(BaseModel):
     question: str
     answer: str
     model_used: str
+    provider_used: Optional[str] = None
     title: Optional[str] = None
+    degraded: bool = False
+    fallback_reason: Optional[str] = None
+    llm_attempts: List[dict] = Field(default_factory=list)
 
 
 class RAGQuery(BaseModel):
@@ -192,6 +203,10 @@ class RAGResponse(BaseModel):
     answer: str
     sources: List[RAGSourceDocument]
     model_used: str
+    provider_used: Optional[str] = None
+    degraded: bool = False
+    fallback_reason: Optional[str] = None
+    llm_attempts: List[dict] = Field(default_factory=list)
 
 
 # ─── Auth ─────────────────────────────────────────────────────────────────────
@@ -204,6 +219,11 @@ class UserCreate(BaseModel):
 class UserLogin(BaseModel):
     email: str
     password: str
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=6)
 
 
 class TokenResponse(BaseModel):

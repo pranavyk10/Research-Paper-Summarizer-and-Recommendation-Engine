@@ -2,7 +2,6 @@ from fastapi import APIRouter, HTTPException
 from app.models.schemas import RAGQuery, RAGResponse, RAGSourceDocument
 from app.services.rag_service import rag_service
 from app.services.llm_service import llm_service
-from app.config import settings
 from loguru import logger
 
 router = APIRouter(prefix="/rag", tags=["RAG"])
@@ -23,6 +22,10 @@ async def ask_question(request: RAGQuery):
             answer=result["answer"],
             sources=sources,
             model_used=result["model_used"],
+            provider_used=result.get("provider_used"),
+            degraded=result.get("degraded", False),
+            fallback_reason=result.get("fallback_reason"),
+            llm_attempts=result.get("llm_attempts", []),
         )
     except Exception as e:
         logger.error(f"RAG ask error: {e}")
@@ -31,9 +34,17 @@ async def ask_question(request: RAGQuery):
 
 @router.get("/health", response_model=dict)
 async def rag_health():
+    ping = await llm_service.ping_all()
+    providers = llm_service.get_provider_status()
+    healthy_count = 0
+    for name in providers:
+        providers[name]["healthy"] = ping.get(name, False)
+        if providers[name]["healthy"]:
+            healthy_count += 1
     return {
         "success": True,
         "llm_configured": llm_service.configured,
-        "model": settings.groq_rag_model,
-        "provider": "groq",
+        "healthy_provider_count": healthy_count,
+        "provider_order": llm_service.get_provider_order(),
+        "providers": providers,
     }

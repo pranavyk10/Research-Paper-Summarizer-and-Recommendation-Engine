@@ -131,6 +131,10 @@ async def summarize_paper_full(
             faithfulness_label=result.get("faithfulness_label"),
             chunks_used=result.get("chunks_used", 0),
             model=result.get("model"),
+            provider=result.get("provider"),
+            degraded=result.get("degraded", False),
+            fallback_reason=result.get("fallback_reason"),
+            llm_attempts=result.get("llm_attempts", []),
         )
 
     except HTTPException:
